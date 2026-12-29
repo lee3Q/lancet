@@ -3,6 +3,7 @@ package maputil
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/duke-git/lancet/v2/internal"
 )
@@ -195,6 +196,42 @@ func TestOrderedMap_ReverseIter(t *testing.T) {
 	}
 
 	assert.Equal(expected, items)
+}
+
+func TestOrderedMap_WriteDuringIteration(t *testing.T) {
+	for _, name := range []string{"Iter", "ReverseIter"} {
+		t.Run(name, func(t *testing.T) {
+			om := NewOrderedMap[string, int]()
+			om.Set("a", 1)
+			om.Set("b", 2)
+
+			iter := om.Iter
+			if name == "ReverseIter" {
+				iter = om.ReverseIter
+			}
+			ch := iter()
+			first := <-ch
+
+			done := make(chan struct{})
+			go func() {
+				om.Clear()
+				close(done)
+			}()
+
+			select {
+			case <-done:
+			case <-time.After(time.Second):
+				for range ch {
+				}
+				t.Fatal("Clear blocked on an unread iterator entry")
+			}
+
+			second, ok := <-ch
+			if !ok || second.Key == first.Key || first.Value+second.Value != 3 {
+				t.Fatalf("expected both original entries, got %v and %v", first, second)
+			}
+		})
+	}
 }
 
 func TestOrderedMap_SortByKey(t *testing.T) {

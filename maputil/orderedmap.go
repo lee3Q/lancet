@@ -232,63 +232,49 @@ func (om *OrderedMap[K, V]) Elements() []struct {
 	return elements
 }
 
-// Iter returns a channel that yields key-value pairs in order.
+// Iter returns a snapshot of the key-value pairs in order.
 // Play: https://go.dev/play/p/tlq2tdvicPt
 func (om *OrderedMap[K, V]) Iter() <-chan struct {
 	Key   K
 	Value V
 } {
-	ch := make(chan struct {
-		Key   K
-		Value V
-	})
-
-	go func() {
-		om.mu.RLock()
-		defer om.mu.RUnlock()
-		defer close(ch)
-
-		for elem := om.order.Front(); elem != nil; elem = elem.Next() {
-			key := elem.Value.(K)
-			value := om.data[key]
-
-			ch <- struct {
-				Key   K
-				Value V
-			}{Key: key, Value: value}
-		}
-	}()
-
-	return ch
+	return om.iter(false)
 }
 
-// ReverseIter returns a channel that yields key-value pairs in reverse order.
+// ReverseIter returns a snapshot of the key-value pairs in reverse order.
 // Play: https://go.dev/play/p/8Q0ssg6hZzO
 func (om *OrderedMap[K, V]) ReverseIter() <-chan struct {
 	Key   K
 	Value V
 } {
+	return om.iter(true)
+}
+
+func (om *OrderedMap[K, V]) iter(reverse bool) <-chan struct {
+	Key   K
+	Value V
+} {
+	om.mu.RLock()
+	defer om.mu.RUnlock()
+
+	// Buffer every entry so a caller that stops reading cannot block writers.
 	ch := make(chan struct {
 		Key   K
 		Value V
-	})
+	}, om.order.Len())
 
-	go func() {
-		om.mu.RLock()
-		defer om.mu.RUnlock()
-		defer close(ch)
-
-		for elem := om.order.Back(); elem != nil; elem = elem.Prev() {
-			key := elem.Value.(K)
-			value := om.data[key]
-
-			ch <- struct {
-				Key   K
-				Value V
-			}{Key: key, Value: value}
-		}
-	}()
-
+	elem, next := om.order.Front(), (*list.Element).Next
+	if reverse {
+		elem, next = om.order.Back(), (*list.Element).Prev
+	}
+	for ; elem != nil; elem = next(elem) {
+		key := elem.Value.(K)
+		ch <- struct {
+			Key   K
+			Value V
+		}{Key: key, Value: om.data[key]}
+	}
+	close(ch)
 	return ch
 }
 
