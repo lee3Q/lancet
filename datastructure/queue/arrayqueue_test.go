@@ -117,3 +117,26 @@ func TestArrayQueue_IsFull(t *testing.T) {
 
 	assert.Equal(true, queue.IsFull())
 }
+
+func TestArrayQueue_EnqueueLarge(t *testing.T) {
+	t.Parallel()
+
+	const capacity = 1 << 16
+	queue := NewArrayQueue[int](capacity)
+	for i := 0; i < capacity; i++ {
+		queue.Enqueue(i)
+	}
+	if !queue.IsFull() {
+		t.Fatal("queue should be full before growing")
+	}
+
+	for i := capacity; i < 2*capacity; i++ {
+		queue.Enqueue(i)
+		if queue.IsFull() && i+1 < 2*capacity {
+			t.Fatalf("queue filled again after only %d more items", i+1-capacity)
+		}
+	}
+	if !queue.IsFull() || queue.Front() != 0 || queue.Back() != 2*capacity-1 {
+		t.Fatal("unexpected queue contents after growing")
+	}
+}
