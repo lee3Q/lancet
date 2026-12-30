@@ -97,12 +97,18 @@ func TestHashMap_GetOrDefault(t *testing.T) {
 	assert := internal.NewAssert(t, "TestHashMap_GetOrDefault")
 
 	hm := NewHashMap()
+	assert.Equal(5, hm.GetOrDefault("d", 5))
 
 	hm.Put("a", 1)
 	hm.Put("b", 2)
 	hm.Put("c", 3)
 
 	assert.Equal(1, hm.GetOrDefault("a", 5))
+	assert.Equal(5, hm.GetOrDefault("d", 5))
+
+	hm.Put("d", nil)
+	assert.IsNil(hm.GetOrDefault("d", 5))
+	hm.Delete("d")
 	assert.Equal(5, hm.GetOrDefault("d", 5))
 }
 

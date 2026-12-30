@@ -45,8 +45,13 @@ func NewHashMapWithCapacity(size, capacity uint64) *HashMap {
 
 // Get return the value of given key in hashmap
 func (hm *HashMap) Get(key any) any {
+	return hm.GetOrDefault(key, nil)
+}
+
+// GetOrDefault return the value of given key in hashmap, if not found return default value
+func (hm *HashMap) GetOrDefault(key any, defaultValue any) any {
 	if hm.size == 0 {
-		return nil
+		return defaultValue
 	}
 	hashValue := hm.hash(key)
 	node := hm.table[hashValue]
@@ -56,16 +61,7 @@ func (hm *HashMap) Get(key any) any {
 		}
 		node = node.next
 	}
-	return nil
-}
-
-// GetOrDefault return the value of given key in hashmap, if not found return default value
-func (hm *HashMap) GetOrDefault(key any, defaultValue any) any {
-	value := hm.Get(key)
-	if value == nil {
-		return defaultValue
-	}
-	return value
+	return defaultValue
 }
 
 // Put new key value in hashmap
