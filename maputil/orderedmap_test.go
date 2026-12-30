@@ -325,3 +325,24 @@ func TestOrderedMap_UnmarshalJSON_ReplaceContents(t *testing.T) {
 	assert.Equal([]string{"c", "b"}, om.Keys())
 	assert.Equal([]int{3, 4}, om.Values())
 }
+
+func TestOrderedMap_UnmarshalJSON_NumericKeyBounds(t *testing.T) {
+	assert := internal.NewAssert(t, "TestOrderedMap_UnmarshalJSON_NumericKeyBounds")
+
+	var unsigned OrderedMap[uint8, string]
+	assert.IsNotNil(json.Unmarshal([]byte(`{"0":"keep","256":"overflow"}`), &unsigned))
+	assert.IsNil(json.Unmarshal([]byte(`{"255":"max","0":"min"}`), &unsigned))
+	assert.Equal([]uint8{255, 0}, unsigned.Keys())
+
+	type code int8
+	var signed OrderedMap[code, string]
+	assert.IsNotNil(json.Unmarshal([]byte(`{"-129":"underflow"}`), &signed))
+	assert.IsNotNil(json.Unmarshal([]byte(`{"128":"overflow"}`), &signed))
+	assert.IsNil(json.Unmarshal([]byte(`{"-128":"min","127":"max"}`), &signed))
+	assert.Equal([]code{-128, 127}, signed.Keys())
+
+	var floats OrderedMap[float32, string]
+	assert.IsNotNil(json.Unmarshal([]byte(`{"1e40":"overflow"}`), &floats))
+	assert.IsNil(json.Unmarshal([]byte(`{"1.25":"ok"}`), &floats))
+	assert.Equal([]float32{1.25}, floats.Keys())
+}
