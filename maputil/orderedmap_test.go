@@ -325,3 +325,33 @@ func TestOrderedMap_UnmarshalJSON_ReplaceContents(t *testing.T) {
 	assert.Equal([]string{"c", "b"}, om.Keys())
 	assert.Equal([]int{3, 4}, om.Values())
 }
+
+func TestOrderedMap_UnmarshalJSON_KeyOverflow(t *testing.T) {
+	assert := internal.NewAssert(t, "TestOrderedMap_UnmarshalJSON_KeyOverflow")
+
+	type id uint8
+	var ids OrderedMap[id, int]
+	assert.IsNil(json.Unmarshal([]byte(`{"255":1,"0":2}`), &ids))
+	assert.Equal([]id{255, 0}, ids.Keys())
+	// Wrapping 257 to 1 would silently overwrite the first entry.
+	if err := json.Unmarshal([]byte(`{"1":1,"257":2}`), &ids); err == nil {
+		t.Error("uint8 key 257 wrapped to 1 without an error")
+	}
+
+	var signed OrderedMap[int8, int]
+	assert.IsNil(json.Unmarshal([]byte(`{"-128":1,"127":2}`), &signed))
+	assert.Equal([]int8{-128, 127}, signed.Keys())
+	if err := json.Unmarshal([]byte(`{"128":1}`), &signed); err == nil {
+		t.Error("accepted 128 as an int8 key")
+	}
+	if err := json.Unmarshal([]byte(`{"-129":1}`), &signed); err == nil {
+		t.Error("accepted -129 as an int8 key")
+	}
+
+	var floats OrderedMap[float32, int]
+	assert.IsNil(json.Unmarshal([]byte(`{"1.5":1}`), &floats))
+	assert.Equal([]float32{1.5}, floats.Keys())
+	if err := json.Unmarshal([]byte(`{"3.5e38":1}`), &floats); err == nil {
+		t.Error("accepted an overflowing float32 key")
+	}
+}
