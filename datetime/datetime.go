@@ -500,7 +500,7 @@ func DaysBetween(start, end time.Time) int {
 	wallStart := time.Date(start.Year(), start.Month(), start.Day(), start.Hour(), start.Minute(), start.Second(), start.Nanosecond(), time.UTC)
 	wallEnd := time.Date(end.Year(), end.Month(), end.Day(), end.Hour(), end.Minute(), end.Second(), end.Nanosecond(), time.UTC)
 
-	return int(wallEnd.Sub(wallStart).Hours() / 24)
+	return int(wallEnd.Sub(wallStart) / (24 * time.Hour))
 }
 
 // GenerateDatetimesBetween returns a slice of strings between two times.

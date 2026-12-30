@@ -812,6 +812,19 @@ func TestDaysBetween(t *testing.T) {
 	}
 }
 
+func TestDaysBetweenPartialDay(t *testing.T) {
+	t.Parallel()
+	assert := internal.NewAssert(t, "TestDaysBetweenPartialDay")
+
+	start := time.Date(2024, time.January, 1, 0, 0, 0, 0, time.UTC)
+	end := start.AddDate(1, 0, 0)
+	before := end.Add(-time.Nanosecond)
+
+	assert.Equal(366, DaysBetween(start, end))
+	assert.Equal(365, DaysBetween(start, before))
+	assert.Equal(-365, DaysBetween(before, start))
+}
+
 func TestGenerateDatetimesBetween(t *testing.T) {
 	t.Parallel()
 
