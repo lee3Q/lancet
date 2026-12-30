@@ -2060,6 +2060,13 @@ func TestMapConcurrent(t *testing.T) {
 		assert.Equal([]int{}, actual)
 	})
 
+	for _, threads := range []int{0, -1} {
+		t.Run(fmt.Sprintf("threads=%d", threads), func(t *testing.T) {
+			actual := MapConcurrent([]int{1, 2, 3}, func(_, n int) int { return n * n }, threads)
+			assert.Equal([]int{1, 4, 9}, actual)
+		})
+	}
+
 	t.Run("single thread", func(t *testing.T) {
 		nums := []int{1, 2, 3, 4, 5, 6}
 		expected := []int{1, 4, 9, 16, 25, 36}
@@ -2085,6 +2092,13 @@ func TestFilterConcurrent(t *testing.T) {
 		actual := FilterConcurrent([]int{}, func(_, n int) bool { return n != 0 }, 4)
 		assert.Equal([]int{}, actual)
 	})
+
+	for _, threads := range []int{0, -1} {
+		t.Run(fmt.Sprintf("threads=%d", threads), func(t *testing.T) {
+			actual := FilterConcurrent([]int{1, 2, 3}, func(_, n int) bool { return n > 1 }, threads)
+			assert.Equal([]int{2, 3}, actual)
+		})
+	}
 
 	t.Run("single thread", func(t *testing.T) {
 		nums := []int{1, 2, 3, 4, 5, 6}

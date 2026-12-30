@@ -50,8 +50,13 @@ func ForEachConcurrent[T any](slice []T, iteratee func(index int, item T), numTh
 }
 
 // MapConcurrent applies the iteratee function to each item in the slice concurrently.
+// If numThreads is less than or equal to 0, it will be set to 1.
 // Play: https://go.dev/play/p/H1ehfPkPen0
 func MapConcurrent[T any, U any](slice []T, iteratee func(index int, item T) U, numThreads int) []U {
+	if numThreads <= 0 {
+		numThreads = 1
+	}
+
 	result := make([]U, len(slice))
 	var wg sync.WaitGroup
 
@@ -128,12 +133,16 @@ func ReduceConcurrent[T any](slice []T, initial T, reducer func(index int, item 
 }
 
 // FilterConcurrent applies the provided filter function `predicate` to each element of the input slice concurrently.
+// If numThreads is less than or equal to 0, it will be set to 1.
 // Play: https://go.dev/play/p/t_pkwerIRVx
 func FilterConcurrent[T any](slice []T, predicate func(index int, item T) bool, numThreads int) []T {
+	if numThreads <= 0 {
+		numThreads = 1
+	}
+
 	result := make([]T, 0)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
-
 
 	workerChan := make(chan struct{}, numThreads)
 
