@@ -417,6 +417,33 @@ func TestMiMeType(t *testing.T) {
 	assert.Equal("text/plain; charset=utf-8", MiMeType("./file.go"))
 }
 
+func TestMiMeTypeShortFiles(t *testing.T) {
+	for _, tc := range []struct {
+		content string
+		want    string
+	}{
+		{"hello\nworld", "text/plain; charset=utf-8"},
+		{"hello\x00", "application/octet-stream"},
+	} {
+		path := filepath.Join(t.TempDir(), "sample")
+		if err := os.WriteFile(path, []byte(tc.content), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if got := MiMeType(path); got != tc.want {
+			t.Errorf("MiMeType(path) for %q = %q, want %q", tc.content, got, tc.want)
+		}
+		f, err := os.Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := MiMeType(f)
+		f.Close()
+		if got != tc.want {
+			t.Errorf("MiMeType(file) for %q = %q, want %q", tc.content, got, tc.want)
+		}
+	}
+}
+
 func TestListFileNames(t *testing.T) {
 	assert := internal.NewAssert(t, "TestListFileNames")
 
