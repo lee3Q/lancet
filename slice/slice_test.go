@@ -1555,6 +1555,25 @@ func TestSortByFieldNilPointer(t *testing.T) {
 	assert.Equal(true, err != nil)
 }
 
+func TestSortByFieldEmbeddedPointer(t *testing.T) {
+	t.Parallel()
+
+	assert := internal.NewAssert(t, "TestSortByFieldEmbeddedPointer")
+	type profile struct{ Age int }
+	type student struct{ *profile }
+
+	older, younger := student{&profile{20}}, student{&profile{18}}
+	students := []student{older, younger, {}}
+	err := SortByField(students, "Age")
+	assert.Equal(true, err != nil)
+	assert.Equal([]student{older, younger, {}}, students)
+
+	pointers := []*student{&older, &younger}
+	err = SortByField(pointers, "Age")
+	assert.IsNil(err)
+	assert.Equal([]*student{&younger, &older}, pointers)
+}
+
 func TestWithout(t *testing.T) {
 	t.Parallel()
 
