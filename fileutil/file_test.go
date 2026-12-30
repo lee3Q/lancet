@@ -325,6 +325,30 @@ func TestZipSkipsEmptyFolderRejectedByUnZip(t *testing.T) {
 	assert.Equal(true, IsExist(filepath.Join(unZipPath, "a.txt")))
 }
 
+func TestZipAppendEntryKeepsEmptyFolders(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "app")
+	for _, tc := range []struct {
+		src, prefix string
+	}{
+		{dir, "app"},
+		{dir + string(os.PathSeparator), ""},
+	} {
+		assert := internal.NewAssert(t, "TestZipAppendEntryKeepsEmptyFolders")
+		assert.IsNil(os.MkdirAll(filepath.Join(dir, "data", "logs"), 0755))
+		assert.IsNil(os.WriteFile(filepath.Join(dir, "config.txt"), []byte("test"), 0644))
+
+		zipFile := filepath.Join(t.TempDir(), "app.zip")
+		assert.IsNil(CopyFile("./testdata/file.go.zip", zipFile))
+		assert.IsNil(ZipAppendEntry(tc.src, zipFile))
+
+		out := t.TempDir()
+		assert.IsNil(UnZip(zipFile, out))
+		assert.Equal(true, IsExist(filepath.Join(out, "file.go")))
+		assert.Equal(true, IsExist(filepath.Join(out, tc.prefix, "config.txt")))
+		assert.Equal(true, IsDir(filepath.Join(out, tc.prefix, "data", "logs")))
+	}
+}
+
 func TestZipAppendEntry(t *testing.T) {
 	assert := internal.NewAssert(t, "TestZipAppendEntry")
 

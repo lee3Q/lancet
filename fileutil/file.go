@@ -407,10 +407,18 @@ func addFileToArchive1(fpath string, archive *zip.Writer) error {
 			return err
 		}
 
-		header.Name = strings.TrimPrefix(path, filepath.Dir(fpath)+"/")
-
+		name, err := filepath.Rel(filepath.Dir(fpath), path)
+		if err != nil {
+			return err
+		}
+		header.Name = filepath.ToSlash(name)
 		if info.IsDir() {
+			if _, err := safeFilepathJoin("", header.Name); name == "." || err != nil {
+				return nil
+			}
 			header.Name += "/"
+			_, err = archive.CreateHeader(header)
+			return err
 		} else {
 			header.Method = zip.Deflate
 			writer, err := archive.CreateHeader(header)
