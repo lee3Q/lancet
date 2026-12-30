@@ -1259,10 +1259,21 @@ func SortByField[T any](slice []T, field string, sortType ...string) error {
 		return fmt.Errorf("field type %s not supported", sf.Type)
 	}
 
-	if isPtr {
+	// Validate promoted fields before sorting can reorder the slice.
+	promoted := len(sf.Index) > 1
+	if isPtr || promoted {
 		for i := 0; i < sv.Len(); i++ {
-			if sv.Index(i).IsNil() {
-				return fmt.Errorf("slice element at index %d is nil", i)
+			v := sv.Index(i)
+			if isPtr {
+				if v.IsNil() {
+					return fmt.Errorf("slice element at index %d is nil", i)
+				}
+				v = v.Elem()
+			}
+			if promoted {
+				if _, err := v.FieldByIndexErr(sf.Index); err != nil {
+					return fmt.Errorf("slice element at index %d: %w", i, err)
+				}
 			}
 		}
 	}
