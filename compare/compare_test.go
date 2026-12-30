@@ -13,6 +13,8 @@ func TestEqual(t *testing.T) {
 	t.Parallel()
 	assert := internal.NewAssert(t, "TestEqual")
 
+	type rawBytes []byte
+
 	tests := []struct {
 		left  any
 		right any
@@ -34,6 +36,9 @@ func TestEqual(t *testing.T) {
 		// {time.Now(), time.Now().Add(time.Second), false},
 		{[]byte("hello"), []byte("hello"), true},
 		{[]byte("hello"), []byte("world"), false},
+		{[]byte{1}, rawBytes{1}, true},
+		{[]byte{1}, []int{1}, false},
+		{[]int{1}, []byte{1}, false},
 		{json.Number("123"), json.Number("123"), true},
 		{json.Number("123"), json.Number("124"), false},
 
@@ -77,6 +82,8 @@ func TestLessThan(t *testing.T) {
 	t.Parallel()
 	assert := internal.NewAssert(t, "TestLessThan")
 
+	type timestamp time.Time
+
 	tests := []struct {
 		left  any
 		right any
@@ -86,6 +93,9 @@ func TestLessThan(t *testing.T) {
 		{1.1, 2.2, true},
 		{"a", "b", true},
 		{time.Now(), time.Now().Add(time.Second), true},
+		{time.Unix(0, 0), timestamp(time.Unix(1, 0)), true},
+		{time.Time{}, struct{}{}, false},
+		{struct{}{}, time.Time{}, false},
 		{[]byte("hello1"), []byte("hello2"), true},
 		{json.Number("123"), json.Number("124"), true},
 		{645680099112988673, 645680099112988675, true},

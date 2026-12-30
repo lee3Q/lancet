@@ -44,7 +44,7 @@ func compareRefValue(operator string, leftObj, rightObj any, kind reflect.Kind) 
 	case reflect.Struct:
 
 		// compare time
-		if leftVal.CanConvert(timeType) {
+		if leftVal.CanConvert(timeType) && rightVal.CanConvert(timeType) {
 			timeObj1, ok := leftObj.(time.Time)
 			if !ok {
 				timeObj1 = leftVal.Convert(timeType).Interface().(time.Time)
@@ -66,7 +66,7 @@ func compareRefValue(operator string, leftObj, rightObj any, kind reflect.Kind) 
 
 	case reflect.Slice:
 		// compare []byte
-		if leftVal.CanConvert(bytesType) {
+		if leftVal.CanConvert(bytesType) && rightVal.CanConvert(bytesType) {
 			bytesObj1, ok := leftObj.([]byte)
 			if !ok {
 				bytesObj1 = leftVal.Convert(bytesType).Interface().([]byte)
