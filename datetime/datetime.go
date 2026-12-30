@@ -304,15 +304,18 @@ func EndOfDay(t time.Time) time.Time {
 	return time.Date(y, m, d, 23, 59, 59, int(time.Second-time.Nanosecond), t.Location())
 }
 
-// BeginOfWeek return beginning week, default week begin from Sunday.
+// BeginOfWeek returns the first instant of the week starting on beginFrom.
 // Play: https://go.dev/play/p/DCHdcL6gnfV
 func BeginOfWeek(t time.Time, beginFrom time.Weekday) time.Time {
-	y, m, d := t.AddDate(0, 0, int(beginFrom-t.Weekday())).Date()
-	beginOfWeek := time.Date(y, m, d, 0, 0, 0, 0, t.Location())
-	if beginOfWeek.After(t) {
-		return beginOfWeek.AddDate(0, 0, -7)
+	offset := int(beginFrom - t.Weekday())
+	if offset > 0 {
+		offset -= 7
 	}
-	return beginOfWeek
+
+	// Anchor the target date at noon so a skipped midnight cannot move
+	// it to the previous day before BeginOfDay resolves the boundary.
+	y, m, d := t.Date()
+	return BeginOfDay(time.Date(y, m, d+offset, 12, 0, 0, 0, t.Location()))
 }
 
 // EndOfWeek return end week time, default week end with Saturday.

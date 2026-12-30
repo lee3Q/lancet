@@ -618,6 +618,37 @@ func TestBeginOfWeek(t *testing.T) {
 	assert.Equal(expected, actual)
 }
 
+func TestBeginOfWeekSkippedMidnight(t *testing.T) {
+	loc, err := time.LoadLocation("America/Sao_Paulo")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Sunday began at 01:00. Carrying Monday's clock time back to
+	// Sunday would also land on Saturday for the first input.
+	want := time.Date(2018, time.November, 4, 1, 0, 0, 0, loc)
+	for _, hour := range []int{0, 12} {
+		input := time.Date(2018, time.November, 5, hour, 30, 0, 0, loc)
+		if got := BeginOfWeek(input, time.Sunday); got != want {
+			t.Errorf("BeginOfWeek(%v, Sunday) = %v, want %v", input, got, want)
+		}
+	}
+}
+
+func TestBeginOfWeekRepeatedMidnight(t *testing.T) {
+	loc, err := time.LoadLocation("Asia/Amman")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The first 00:30 on Friday is before the second midnight.
+	want := time.Date(2020, time.October, 29, 21, 0, 0, 0, time.UTC).In(loc)
+	input := want.Add(30 * time.Minute)
+	if got := BeginOfWeek(input, time.Friday); got != want {
+		t.Errorf("BeginOfWeek(%v, Friday) = %v, want %v", input, got, want)
+	}
+}
+
 func TestEndOfWeek(t *testing.T) {
 	t.Parallel()
 
