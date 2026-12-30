@@ -304,26 +304,32 @@ func EndOfDay(t time.Time) time.Time {
 	return time.Date(y, m, d, 23, 59, 59, int(time.Second-time.Nanosecond), t.Location())
 }
 
-// BeginOfWeek return beginning week, default week begin from Sunday.
+// BeginOfWeek returns the first instant of the week starting on beginFrom.
 // Play: https://go.dev/play/p/DCHdcL6gnfV
 func BeginOfWeek(t time.Time, beginFrom time.Weekday) time.Time {
-	y, m, d := t.AddDate(0, 0, int(beginFrom-t.Weekday())).Date()
-	beginOfWeek := time.Date(y, m, d, 0, 0, 0, 0, t.Location())
-	if beginOfWeek.After(t) {
-		return beginOfWeek.AddDate(0, 0, -7)
-	}
-	return beginOfWeek
+	days := int(t.Weekday()-beginFrom+7) % 7
+	return weekDayStart(t, -days)
 }
 
-// EndOfWeek return end week time, default week end with Saturday.
+// EndOfWeek returns the last instant of the week ending on endWith.
 // Play: https://go.dev/play/p/mGSA162YgX9
 func EndOfWeek(t time.Time, endWith time.Weekday) time.Time {
-	y, m, d := t.AddDate(0, 0, int(endWith-t.Weekday())).Date()
-	var endWithWeek = time.Date(y, m, d, 23, 59, 59, int(time.Second-time.Nanosecond), t.Location())
-	if endWithWeek.Before(t) {
-		endWithWeek = endWithWeek.AddDate(0, 0, 7)
+	days := int(endWith-t.Weekday()+7) % 7
+	end := weekDayStart(t, days+1).Add(-time.Nanosecond)
+	// A rollback just after midnight can repeat the previous evening.
+	if _, next := end.ZoneBounds(); !next.IsZero() && next.Year() == end.Year() && next.YearDay() == end.YearDay() {
+		_, before := end.Zone()
+		_, after := next.Zone()
+		end = end.Add(time.Duration(before-after) * time.Second)
 	}
-	return endWithWeek
+	return end
+}
+
+func weekDayStart(t time.Time, offset int) time.Time {
+	y, m, d := t.Date()
+	// Avoid midnight transitions. For a skipped date such as 1844-12-31
+	// in Guam, time.Date normalizes 18:00 forward and noon backward.
+	return BeginOfDay(time.Date(y, m, d+offset, 18, 0, 0, 0, t.Location()))
 }
 
 // BeginOfMonth return beginning of month.
