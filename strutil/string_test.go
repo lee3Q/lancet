@@ -1052,6 +1052,25 @@ func TestTemplateReplace(t *testing.T) {
 
 		assert.Equal(expected, result)
 	})
+
+	t.Run("literal braces in values", func(t *testing.T) {
+		assert := internal.NewAssert(t, "literal braces in values")
+		data := map[string]string{
+			"json":  `{"a":{"b":1}}`,
+			"label": "{{name}}",
+		}
+
+		result := TemplateReplace("{json} {label}", data)
+		assert.Equal(`{"a":{"b":1}} {{name}}`, result)
+	})
+
+	t.Run("template braces around values", func(t *testing.T) {
+		assert := internal.NewAssert(t, "template braces around values")
+		data := map[string]string{"item": "{value}"}
+
+		result := TemplateReplace("{{item}} {{missing}}", data)
+		assert.Equal("{{value}} {missing}", result)
+	})
 }
 
 func TestRegexMatchAllGroups(t *testing.T) {
