@@ -1054,6 +1054,28 @@ func TestTemplateReplace(t *testing.T) {
 	})
 }
 
+func TestTemplateReplacePreservesBracesInValues(t *testing.T) {
+	t.Parallel()
+
+	data := map[string]string{
+		"payload": `{"a":{"b":1}}`,
+		"pattern": "{{name}}",
+		"name":    "Bob",
+		"object":  "{}",
+	}
+
+	for _, tt := range []struct{ template, want string }{
+		{"{payload}", data["payload"]},
+		{"{pattern}{name}", "{{name}}Bob"},
+		{"{{object}}", "{{}}"},
+		{"{{missing}} {{name}}", "{missing} {Bob}"},
+	} {
+		if got := TemplateReplace(tt.template, data); got != tt.want {
+			t.Errorf("TemplateReplace(%q) = %q, want %q", tt.template, got, tt.want)
+		}
+	}
+}
+
 func TestRegexMatchAllGroups(t *testing.T) {
 	t.Parallel()
 
