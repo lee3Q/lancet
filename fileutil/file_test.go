@@ -439,6 +439,23 @@ func TestIsZipFile(t *testing.T) {
 	assert.Equal(true, IsZipFile("./testdata/file.go.zip"))
 }
 
+func TestIsZipFileEmptyArchive(t *testing.T) {
+	archive := filepath.Join(t.TempDir(), "empty.zip")
+	if err := Zip(t.TempDir(), archive); err != nil {
+		t.Fatal(err)
+	}
+	if !IsZipFile(archive) {
+		t.Error("IsZipFile rejected the archive of an empty directory")
+	}
+
+	if err := os.WriteFile(archive, []byte("PK\x05\x06"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if IsZipFile(archive) {
+		t.Error("IsZipFile accepted a truncated end-of-directory record")
+	}
+}
+
 func TestFileSize(t *testing.T) {
 	assert := internal.NewAssert(t, "TestFileSize")
 

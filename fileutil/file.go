@@ -348,7 +348,20 @@ func IsZipFile(filepath string) bool {
 		return false
 	}
 
-	return bytes.Equal(buf, []byte("PK\x03\x04"))
+	if bytes.Equal(buf, []byte("PK\x03\x04")) {
+		return true
+	}
+
+	// Empty archives start with the end of central directory record.
+	if !bytes.Equal(buf, []byte("PK\x05\x06")) {
+		return false
+	}
+	info, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	_, err = zip.NewReader(f, info.Size())
+	return err == nil
 }
 
 // Zip create zip file, fpath could be a single file or a directory.
