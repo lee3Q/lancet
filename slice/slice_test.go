@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/duke-git/lancet/v2/internal"
 )
@@ -2048,6 +2049,37 @@ func TestUniqueByConcurrent(t *testing.T) {
 			assert.Equal([]int{}, UniqueByConcurrent(nil, comparator, numThreads))
 		}
 	})
+}
+
+func TestConcurrentNonPositiveThreads(t *testing.T) {
+	t.Parallel()
+
+	check := func(t *testing.T, want []int, run func() []int) {
+		t.Helper()
+		done := make(chan []int, 1)
+		go func() { done <- run() }()
+		select {
+		case got := <-done:
+			internal.NewAssert(t, t.Name()).Equal(want, got)
+		case <-time.After(5 * time.Second):
+			t.Fatal("did not return")
+		}
+	}
+
+	nums := []int{1, 2, 3}
+	for _, numThreads := range []int{0, -1} {
+		numThreads := numThreads
+		t.Run("MapConcurrent/"+strconv.Itoa(numThreads), func(t *testing.T) {
+			check(t, []int{1, 3, 5}, func() []int {
+				return MapConcurrent(nums, func(i, n int) int { return i + n }, numThreads)
+			})
+		})
+		t.Run("FilterConcurrent/"+strconv.Itoa(numThreads), func(t *testing.T) {
+			check(t, []int{2, 3}, func() []int {
+				return FilterConcurrent(nums, func(_, n int) bool { return n > 1 }, numThreads)
+			})
+		})
+	}
 }
 
 func TestMapConcurrent(t *testing.T) {
